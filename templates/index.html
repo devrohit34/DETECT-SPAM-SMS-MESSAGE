@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMS Spam Detector · Naïve Bayes</title>
+
+  <!-- Google Fonts: Syne (display) + DM Mono (mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- ░░ BACKGROUND GRID OVERLAY ░░ -->
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <!-- ░░ FLOATING PARTICLES ░░ -->
+  <div class="particles" aria-hidden="true" id="particles"></div>
+
+  <!-- ═══════════════════════════════════════════════════════ HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⚡</span>
+        <span class="logo-text">SpamGuard<span class="logo-tag">NB</span></span>
+      </div>
+      <nav class="header-badges">
+        <span class="badge badge--green">Naïve Bayes</span>
+        <span class="badge badge--blue">NLP · TF-IDF</span>
+        <span class="badge badge--outline">v1.0</span>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════ MAIN -->
+  <main class="main">
+
+    <!-- ── Hero ──────────────────────────────────────────────────── -->
+    <section class="hero">
+      <p class="hero-kicker">SMS Classification Engine</p>
+      <h1 class="hero-title">
+        Detect Spam.<br />
+        <span class="gradient-text">Instantly.</span>
+      </h1>
+      <p class="hero-sub">
+        Powered by Naïve Bayes trained on the UCI SMS Spam Collection.
+        Enter any message below — we'll analyse it in milliseconds.
+      </p>
+    </section>
+
+    <!-- ── Input Card ─────────────────────────────────────────────── -->
+    <section class="card card--input">
+      <div class="card-header">
+        <span class="card-label">INPUT MESSAGE</span>
+        <div class="char-counter">
+          <span id="charCount">0</span> / 500
+        </div>
+      </div>
+
+      <div class="textarea-wrap">
+        <textarea
+          id="smsInput"
+          class="sms-input"
+          maxlength="500"
+          placeholder="Paste or type your SMS message here…&#10;&#10;e.g. Congratulations! You've won a FREE iPhone. Click here to claim now!"
+          spellcheck="false"
+          aria-label="SMS message input"
+        ></textarea>
+
+        <!-- Floating line indicator -->
+        <div class="input-line" aria-hidden="true"></div>
+      </div>
+
+      <!-- Sample messages -->
+      <div class="samples">
+        <span class="samples-label">Try a sample:</span>
+        <button class="sample-btn" data-msg="WINNER!! You have been selected as a lucky winner of $1000 cash prize. Call now to claim your reward!">Spam example</button>
+        <button class="sample-btn" data-msg="Hey, are we still meeting for lunch at 1pm? Let me know if anything changes.">Ham example</button>
+        <button class="sample-btn" data-msg="FREE entry into our £250 weekly competition. Text WIN to 85023. T&Cs apply.">Spam #2</button>
+      </div>
+
+      <div class="action-row">
+        <button id="clearBtn" class="btn btn--ghost">✕ Clear</button>
+        <button id="analyseBtn" class="btn btn--primary">
+          <span class="btn-text">Analyse Message</span>
+          <span class="btn-icon">→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Result Card (hidden until result) ─────────────────────── -->
+    <section class="card card--result" id="resultCard" aria-live="polite" hidden>
+
+      <!-- Verdict banner -->
+      <div class="verdict" id="verdict">
+        <div class="verdict-icon" id="verdictIcon"></div>
+        <div class="verdict-text">
+          <span class="verdict-label" id="verdictLabel">Loading…</span>
+          <span class="verdict-sub" id="verdictSub"></span>
+        </div>
+      </div>
+
+      <!-- Confidence meter -->
+      <div class="confidence-section">
+        <div class="conf-header">
+          <span class="conf-label">Confidence</span>
+          <span class="conf-value" id="confValue">0%</span>
+        </div>
+        <div class="conf-bar-track">
+          <div class="conf-bar-fill" id="confBar"></div>
+        </div>
+      </div>
+
+      <!-- Preprocessing details -->
+      <div class="details-section">
+        <button class="details-toggle" id="detailsToggle" aria-expanded="false">
+          <span>View preprocessing details</span>
+          <span class="toggle-arrow">▾</span>
+        </button>
+        <div class="details-panel" id="detailsPanel" hidden>
+          <div class="detail-row">
+            <span class="detail-key">Cleaned text:</span>
+            <code class="detail-val" id="processedText"></code>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Pipeline:</span>
+            <div class="pipeline-steps">
+              <span class="step">① Lowercase</span>
+              <span class="step-arrow">→</span>
+              <span class="step">② Remove punctuation</span>
+              <span class="step-arrow">→</span>
+              <span class="step">③ Remove stopwords</span>
+              <span class="step-arrow">→</span>
+              <span class="step">④ Stem words</span>
+              <span class="step-arrow">→</span>
+              <span class="step">⑤ TF-IDF → NB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Stats Row ──────────────────────────────────────────────── -->
+    <section class="stats-row">
+      <div class="stat-card">
+        <span class="stat-num">5,572</span>
+        <span class="stat-desc">Training messages</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">97%+</span>
+        <span class="stat-desc">Model accuracy</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">5,000</span>
+        <span class="stat-desc">TF-IDF features</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">&lt;50ms</span>
+        <span class="stat-desc">Inference time</span>
+      </div>
+    </section>
+
+    <!-- ── How it Works ───────────────────────────────────────────── -->
+    <section class="how-section">
+      <h2 class="how-title">How It Works</h2>
+      <div class="how-steps">
+
+        <div class="how-step">
+          <div class="how-num">01</div>
+          <div class="how-content">
+            <h3>Text Preprocessing</h3>
+            <p>Raw SMS → lowercase → punctuation stripped → stopwords removed → Porter stemming applied.</p>
+          </div>
+        </div>
+
+        <div class="how-step">
+          <div class="how-num">02</div>
+          <div class="how-content">
+            <h3>TF-IDF Vectorization</h3>
+            <p>Clean tokens converted to a 5,000-dim TF-IDF vector capturing word importance across the corpus.</p>
+          </div>
+        </div>
+
+        <div class="how-step">
+          <div class="how-num">03</div>
+          <div class="how-content">
+            <h3>Naïve Bayes Classification</h3>
+            <p>MultinomialNB computes P(spam|text) and P(ham|text) via Bayes' theorem with Laplace smoothing.</p>
+          </div>
+        </div>
+
+        <div class="how-step">
+          <div class="how-num">04</div>
+          <div class="how-content">
+            <h3>Result + Confidence</h3>
+            <p>The class with the highest posterior probability wins — displayed with a confidence percentage.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════ FOOTER -->
+  <footer class="site-footer">
+    <p>
+      SMS Spam Detector · Built with Flask + scikit-learn ·
+      Dataset: <a href="https://www.kaggle.com/datasets/uciml/sms-spam-collection-dataset" target="_blank" rel="noopener">UCI SMS Spam Collection</a>
+    </p>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
